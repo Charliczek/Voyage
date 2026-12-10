@@ -1,0 +1,341 @@
+<!DOCTYPE html>
+<html lang="pl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Voyage dans le temps</title>
+<meta name="claude:search" content="Gra-quiz do ćwiczenia francuskich czasów imparfait, passé composé i conditionnel présent. Najpierw krótki wstęp ze slajdami o budowie i użyciu każdego czasu, potem trzy poziomy po pięć pytań, pasek czasu, punkty za szybkość i serie, gwiazdki i lista do powtórki. Czarne tło z animowaną konstelacją kolorowych trójkątów, fioletowe i bursztynowe akcenty, pod tablicę interaktywną i telefon. Quiz gramatyczny w stylu teleturnieju.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@200;300;400;600;700&display=swap" rel="stylesheet">
+<style>
+/* VOICE: konstelacja na czarnym aksamicie, spokojna elegancja, czytelna z końca sali
+   IDEA: mapa nieba, na której każda dobra odpowiedź zapala nowe gwiazdy
+   PICTURE: animowane pole trójkątnych punktów świetlnych (canvas), skupione w chmurę na starcie
+   COLOUR and TYPE: czerń #000, biel, fiolet #8052ff (jedyny pełny przycisk), bursztyn #ffb829; Inter z ss01, nagłówki 400 z ciasnym światłem
+   LAYOUT: start dwukolumnowy asymetryczny, gra w jednej kolumnie, bez cieni i ramek */
+:root{color-scheme:dark;--void:#000;--ink:#fff;--ash:#9a9a9a;--mist:#bdbdbd;--iris:#8052ff;--saff:#ffb829;--teal:#1fb89a;--mag:#ff4fb8;--blue:#3d8bff;--ok:#2fd39a;--bad:#ff4d6d;--soft:#ffffff0d}
+*{box-sizing:border-box;min-width:0}
+html,body{height:100%;background:#000}
+body{margin:0;color:var(--ink);font:300 clamp(17px,1.6vw,22px)/1.5 Inter,system-ui,sans-serif;font-feature-settings:"ss01" on;overflow-x:clip}
+h1,h2,.big{font-weight:400;line-height:1;margin:0;letter-spacing:-.04em;text-wrap:balance}
+.lab{font-weight:600;text-transform:uppercase;letter-spacing:.025em;font-size:clamp(13px,1.3vw,17px);color:var(--ash)}
+button{font:inherit;color:inherit;cursor:pointer;border:0;background:none;-webkit-tap-highlight-color:transparent}
+button:focus-visible{outline:3px solid var(--saff);outline-offset:4px}
+#sky{position:fixed;inset:0;width:100%;height:100%;z-index:0;pointer-events:none}
+#app{position:relative;z-index:1;min-height:100dvh;max-width:1280px;margin:0 auto;padding:clamp(18px,3vw,36px) max(4vw,16px);display:flex;flex-direction:column;gap:clamp(12px,2.2vh,24px)}
+.cta{background:var(--iris);color:#fff;font-weight:600;text-transform:uppercase;letter-spacing:.025em;font-size:clamp(18px,2.2vw,26px);padding:.7em 1.6em;border-radius:999px;min-height:60px;transition:transform .2s cubic-bezier(.2,.8,.2,1),background .2s}
+.cta:hover{background:#946cff}.cta:active{transform:scale(.96)}
+.ghost{color:var(--mist);font-weight:400;text-transform:uppercase;letter-spacing:.025em;font-size:clamp(15px,1.6vw,19px);padding:.7em 1em;min-height:56px;border-radius:24px}
+.ghost:hover{color:#fff}
+.fade{animation:in .6s cubic-bezier(.2,.8,.2,1) both}
+@keyframes in{from{opacity:0;transform:translateY(14px)}}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<canvas id="sky" aria-hidden="true"></canvas>
+<style>
+.start{flex:1;display:grid;grid-template-columns:minmax(0,1.1fr) minmax(0,1fr);align-items:center;gap:clamp(18px,4vw,60px)}
+.start h1{font-size:clamp(46px,8.4vw,113px)}
+.start h1 span{color:var(--saff)}
+.start p{margin:0;color:var(--mist);font-weight:200;font-size:clamp(19px,2.2vw,28px);max-width:30ch}
+.col{display:grid;gap:clamp(16px,3vh,30px);justify-items:start}
+#hero{aspect-ratio:1;width:100%;max-height:70vh}
+.levels{display:grid;gap:6px;margin:0;padding:0;list-style:none}
+.levels li{display:flex;gap:.8em;align-items:baseline;color:var(--mist)}
+.levels b{color:var(--iris);font-weight:600}
+.toggle{display:flex;align-items:center;gap:.7em;font-weight:400;color:var(--mist);min-height:56px}
+.sw{width:58px;height:32px;border-radius:99px;background:#222;position:relative;flex:none;transition:.25s}
+.sw::after{content:"";position:absolute;top:4px;left:4px;width:24px;height:24px;border-radius:50%;background:#fff;transition:.25s cubic-bezier(.2,.8,.2,1)}
+.toggle[aria-pressed=true]{color:#fff}.toggle[aria-pressed=true] .sw{background:var(--saff)}.toggle[aria-pressed=true] .sw::after{left:30px}
+.rec{color:var(--ash);font-size:.85em}.rec b{color:var(--saff);font-weight:600}
+@media(max-width:760px){.start{grid-template-columns:minmax(0,1fr)}#hero{order:-1;max-height:32vh;justify-self:center;width:auto;height:32vh}}
+</style>
+<style>
+.hud{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:8px 20px}
+.hud .lv{font-size:clamp(18px,2.2vw,28px);font-weight:400;letter-spacing:-.02em}
+.stats{display:flex;flex-wrap:wrap;gap:6px 22px;align-items:baseline}
+.stats b{color:#fff;font-weight:600;font-size:1.25em;letter-spacing:-.02em;margin-left:.3em}
+.ser{color:var(--saff);animation:pulse 1.2s ease-in-out infinite}
+@keyframes pulse{50%{opacity:.55}}
+.track{display:flex;justify-content:space-between;align-items:center;gap:4px;margin:0;padding:0;list-style:none;height:22px}
+.track li{width:10px;height:10px;border-radius:50%;background:#2a2a2a;transition:.4s}
+.track li.ok{background:var(--ok);box-shadow:0 0 12px var(--ok)}.track li.no{background:var(--bad)}
+.track li.now{background:var(--iris);transform:scale(1.6);box-shadow:0 0 14px var(--iris)}
+.track li.gap{width:2px;height:16px;border-radius:0;background:#333}
+.timer{height:6px;border-radius:99px;background:#1a1a1a;overflow:hidden}
+.timer i{display:block;height:100%;width:100%;background:linear-gradient(90deg,var(--iris),var(--saff));border-radius:99px}
+.timer.low i{background:var(--bad)}
+.q{padding:clamp(10px,3vh,40px) 0;text-align:center}
+.q .lab{margin-bottom:.8em}
+.q .s{font-weight:400;font-size:clamp(26px,4.4vw,58px);line-height:1.15;letter-spacing:-.03em;overflow-wrap:anywhere;text-wrap:balance}
+.blank{display:inline-block;min-width:3em;border-bottom:3px solid var(--saff);color:var(--saff);transition:color .3s}
+.blank.fill{color:var(--ok);border-color:var(--ok)}
+.q .v{color:var(--ash);font-weight:200;font-size:.6em;white-space:nowrap}
+.ans{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:clamp(10px,1.4vw,16px)}
+.ans button{display:flex;align-items:center;gap:.7em;text-align:left;font-weight:400;letter-spacing:-.01em;font-size:clamp(21px,2.8vw,34px);padding:.6em .8em;border-radius:24px;min-height:clamp(64px,10vh,96px);background:var(--soft);transition:background .25s,opacity .3s,transform .2s cubic-bezier(.2,.8,.2,1)}
+.ans button:hover{background:#ffffff1a}.ans button:active{transform:scale(.97)}
+.ans .k{flex:none;width:1.3em;height:1.3em}
+.ans .k path{fill:none;stroke-width:2.2}
+.ans button.dim{opacity:.22}
+.ans button.good{background:var(--ok);color:#00170f;opacity:1}.ans button.good path{stroke:#00170f}
+.ans button.wrong{background:var(--bad);color:#fff;opacity:1;animation:shake .4s}.ans button.wrong path{stroke:#fff}
+@keyframes shake{25%{transform:translateX(-8px)}75%{transform:translateX(8px)}}
+.fb{display:flex;flex-wrap:wrap;align-items:center;gap:12px 24px;justify-content:space-between}
+.fb p{margin:0;flex:1 1 320px;font-size:clamp(18px,2vw,26px);color:var(--mist)}
+.fb strong{color:var(--ok);font-weight:600}.fb.no strong{color:var(--bad)}
+.pts{color:var(--saff);font-weight:600;white-space:nowrap;font-size:clamp(20px,2.4vw,30px)}
+@media(max-width:600px){.ans{grid-template-columns:minmax(0,1fr)}.ans button{min-height:58px}.track li{width:7px;height:7px}}
+</style>
+<style>
+.panel{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;gap:clamp(12px,2.6vh,28px)}
+.panel h2{font-size:clamp(34px,6vw,78px)}
+.panel .big{font-size:clamp(80px,16vw,200px);color:var(--saff)}
+.panel p{margin:0;color:var(--mist);font-weight:200;font-size:clamp(19px,2.2vw,28px)}
+.row{display:flex;flex-wrap:wrap;gap:10px 18px;justify-content:center;align-items:center}
+.stars{display:flex;gap:14px}.stars svg{width:clamp(60px,10vw,110px);height:auto}
+.stars svg.on{animation:spin .9s cubic-bezier(.2,.8,.2,1) both}
+.stars svg:nth-child(2){animation-delay:.2s}.stars svg:nth-child(3){animation-delay:.4s}
+@keyframes spin{from{opacity:0;transform:scale(.2) rotate(-120deg)}}
+.score{font-size:clamp(28px,4.4vw,52px)!important;font-weight:400!important;color:#fff!important;letter-spacing:-.03em}
+.review{width:100%;max-width:900px;text-align:left;display:grid;gap:18px;margin:0;padding:0;list-style:none}
+.review li{padding-left:1.2em;position:relative;font-weight:400}
+.review li::before{content:"";position:absolute;left:0;top:.45em;border:7px solid transparent;border-left:10px solid var(--bad)}
+.review b{color:var(--ok);font-weight:600}.review small{display:block;color:var(--ash);font-weight:300;font-size:.82em;margin-top:.2em}
+.count{font-size:clamp(130px,26vw,300px)!important;color:#fff!important;animation:zoom .7s cubic-bezier(.2,.8,.2,1) both}
+@keyframes zoom{from{opacity:0;transform:scale(1.8);filter:blur(12px)}}
+</style>
+<style>
+.brief{flex:1;display:flex;flex-direction:column;gap:clamp(12px,2.4vh,26px)}
+.btop{display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap}
+.slide{flex:1;display:grid;align-content:center;gap:clamp(14px,3vh,34px)}
+.slide h2{font-size:clamp(34px,5.6vw,76px)}
+.slide h2 span{color:var(--saff)}
+.pl{margin:0;color:var(--mist);font-weight:300;font-size:clamp(17px,1.8vw,24px);max-width:62ch}
+.cols{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,300px),1fr));gap:clamp(18px,3vh,32px) clamp(24px,4vw,64px)}
+.blk{display:grid;gap:8px;align-content:start}
+.blk h3{margin:0;font-weight:400;letter-spacing:-.03em;font-size:clamp(26px,3.2vw,44px)}
+.ex{font-weight:400;letter-spacing:-.02em;font-size:clamp(21px,2.6vw,34px);line-height:1.3;margin:0}
+.ex em,.cj em,.gr em{font-style:normal;color:var(--saff)}
+.ex s,.cj s{color:var(--bad);text-decoration-thickness:3px}
+.c1{color:var(--saff)}.c2{color:#a58bff}.c3{color:var(--teal)}
+.chips{display:flex;flex-wrap:wrap;gap:8px}
+.chips span{border-radius:999px;background:var(--soft);padding:.2em .8em;color:var(--saff);font-weight:400;font-size:clamp(16px,1.7vw,22px);white-space:nowrap}
+.cj{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:4px 28px;font-weight:400;font-size:clamp(20px,2.4vw,32px);letter-spacing:-.02em}
+.gr{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,200px),1fr));gap:4px 24px;font-weight:400;font-size:clamp(18px,2vw,26px)}
+.gr span{color:var(--ash)}
+.formula{font-weight:400;letter-spacing:-.03em;font-size:clamp(26px,4vw,54px);line-height:1.15}
+.tl{width:100%;max-height:34vh}
+.tl text{font-family:Inter,sans-serif;fill:#fff;font-size:22px}
+.bnav{display:flex;align-items:center;justify-content:space-between;gap:12px}
+.dots{display:flex;gap:8px;flex-wrap:wrap;justify-content:center}
+.dots i{width:9px;height:9px;border-radius:50%;background:#333;transition:.3s}.dots i.on{background:var(--iris);transform:scale(1.4)}
+@media(max-width:600px){.cj{grid-template-columns:minmax(0,1fr)}.bnav .ghost{padding-inline:.4em}}
+</style>
+<div id="app"></div>
+<script>
+{
+/* ===== niebo: trójkątne punkty świetlne ===== */
+const cv=document.getElementById('sky'),cx=cv.getContext('2d'),RM=matchMedia('(prefers-reduced-motion: reduce)').matches;
+const COL=['#8052ff','#ffb829','#1fb89a','#ff4fb8','#3d8bff'];
+let W=0,H=0,dpr=1;const amb=[],clu=[],fx=[];
+const rnd=(a,b)=>a+Math.random()*(b-a);
+function size(){dpr=Math.min(2,devicePixelRatio||1);W=innerWidth;H=innerHeight;cv.width=W*dpr;cv.height=H*dpr;cx.setTransform(dpr,0,0,dpr,0,0)}
+addEventListener('resize',size);size();
+for(let i=0;i<110;i++)amb.push({x:rnd(0,1),y:rnd(0,1),s:rnd(2,5),r:rnd(0,6.3),vr:rnd(-.3,.3),vx:rnd(-.004,.004),vy:rnd(-.006,-.001),c:COL[i%5],p:rnd(0,6.3)});
+const blobs=[[-.25,-.1,.55],[.25,-.15,.5],[0,.2,.5],[-.35,.25,.35],[.38,.22,.32]];
+while(clu.length<650){const x=rnd(-1,1),y=rnd(-1,1);let d=0;for(const[b0,b1,r]of blobs)d=Math.max(d,1-Math.hypot(x-b0,y-b1)/r);if(d>0&&Math.random()<d+.15)clu.push({x,y,s:rnd(1.5,5),r:rnd(0,6.3),vr:rnd(-.5,.5),c:COL[Math.floor(Math.random()*5)],p:rnd(0,6.3),k:d})}
+function tri(x,y,s,r,c,a){cx.globalAlpha=a;cx.strokeStyle=c;cx.beginPath();for(let i=0;i<3;i++){const an=r+i*2.094;i?cx.lineTo(x+Math.cos(an)*s,y+Math.sin(an)*s):cx.moveTo(x+Math.cos(an)*s,y+Math.sin(an)*s)}cx.closePath();cx.stroke()}
+let last=performance.now(),heroBox=null;
+function sky(now){
+ const dt=Math.min(.05,(now-last)/1000),t=now/1000;last=now;
+ cx.clearRect(0,0,W,H);cx.lineWidth=1.3;
+ for(const p of amb){if(!RM){p.x+=p.vx*dt;p.y+=p.vy*dt;p.r+=p.vr*dt;if(p.y<-.05)p.y=1.05;if(p.x<-.05)p.x=1.05;if(p.x>1.05)p.x=-.05}tri(p.x*W,p.y*H,p.s,p.r,p.c,.18+.12*Math.sin(t*.8+p.p))}
+ const h=document.getElementById('hero');heroBox=h?h.getBoundingClientRect():null;
+ if(heroBox&&heroBox.width){const R=Math.min(heroBox.width,heroBox.height)*.5,ox=heroBox.left+heroBox.width/2,oy=heroBox.top+heroBox.height/2,rot=RM?0:t*.06,co=Math.cos(rot),si=Math.sin(rot*.5)*.15;
+  for(const p of clu){const x=p.x*co-p.y*si,y=p.y+p.x*si,b=RM?0:Math.sin(t*1.2+p.p)*3;tri(ox+x*R+b,oy+y*R*.9+b*.6,p.s,p.r+(RM?0:t*p.vr),p.c,.35+.55*p.k*(.6+.4*Math.sin(t*2+p.p)))}}
+ for(let i=fx.length-1;i>=0;i--){const p=fx[i];p.l-=dt;if(p.l<=0){fx.splice(i,1);continue}p.x+=p.vx*dt;p.y+=p.vy*dt;p.vx*=.97;p.vy=p.vy*.97+40*dt;p.r+=p.vr*dt;tri(p.x,p.y,p.s,p.r,p.c,Math.min(1,p.l*1.5))}
+ cx.globalAlpha=1;requestAnimationFrame(sky);
+}
+requestAnimationFrame(sky);
+function burst(el,n){if(RM||!el)return;const b=el.getBoundingClientRect();for(let i=0;i<n;i++){const a=rnd(0,6.3),v=rnd(120,420);fx.push({x:b.left+b.width/2,y:b.top+b.height/2,vx:Math.cos(a)*v,vy:Math.sin(a)*v,s:rnd(3,8),r:rnd(0,6),vr:rnd(-6,6),c:COL[i%5],l:rnd(.7,1.3)})}}
+
+/* ===== pytania ===== */
+const LV=[
+{name:'Formy',info:'budowa trzech czasów',qs:[
+{s:'Hier, elle ___ à la gare.',v:'arriver',ok:'est arrivée',bad:['a arrivé','est arrivé','a arrivée'],why:'Arriver łączy się z être, więc uzgadniamy participe z podmiotem: elle est arrivée.'},
+{s:'Autrefois, nous ___ le bus tous les jours.',v:'prendre',ok:'prenions',bad:['prendions','prenaient','prendrions'],why:'Rdzeń imparfait bierzemy z nous prenons (pren-) i dodajemy -ions: nous prenions.'},
+{s:'Ce matin, elle ___ une lettre à Marie.',v:'écrire',ok:'a écrit',bad:['a écrivé','est écrite','a écri'],why:'Écrire ma nieregularne participe écrit i łączy się z avoir: elle a écrit.'},
+{s:'Conditionnel présent: faire → je ___',v:'',ok:'ferais',bad:['faisais','ferai','fairais'],why:'Faire ma nieregularny rdzeń fer- + końcówka -ais: je ferais. Je ferai bez -s to futur simple.'},
+{s:'Quand j\'étais petit, je ___ souvent des crêpes.',v:'manger',ok:'mangeais',bad:['mangais','mangions','mangerais'],why:'Czasowniki na -ger zachowują e przed końcówką -ais: je mangeais.'}]},
+{name:'Imparfait czy passé composé?',info:'tło czy wydarzenie',qs:[
+{s:'Je lisais tranquillement quand soudain le téléphone ___.',v:'sonner',ok:'a sonné',bad:['sonnait','est sonné','sonnerait'],why:'Czynność w toku (je lisais) przerywa nagłe wydarzenie (soudain), więc passé composé: a sonné.'},
+{s:'Quand nous étions petits, nous ___ souvent chez notre grand-mère.',v:'aller',ok:'allions',bad:['sommes allés','avons allé','irions'],why:'Souvent oznacza zwyczaj w przeszłości, więc imparfait: nous allions.'},
+{s:'Quand je suis arrivé, il ___.',v:'pleuvoir',ok:'pleuvait',bad:['a plu','pleuvrait','est plu'],why:'Przyjazd to wydarzenie (passé composé), deszcz to tło, więc imparfait: il pleuvait.'},
+{s:'Hier, nous ___ pendant trois heures.',v:'travailler',ok:'avons travaillé',bad:['travaillions','sommes travaillés','travaillerions'],why:'Hier i określony czas trwania (pendant trois heures) wymagają passé composé: nous avons travaillé.'},
+{s:'Il est entré, il ___ la fenêtre et il est sorti.',v:'ouvrir',ok:'a ouvert',bad:['ouvrait','a ouvri','est ouvert'],why:'Ciąg wydarzeń opowiadamy w passé composé; ouvrir ma participe ouvert: il a ouvert.'}]},
+{name:'Conditionnel i zdania z si',info:'hipotezy, prośby, rady',qs:[
+{s:'Si j\'avais de l\'argent, je ___ en Italie.',v:'voyager',ok:'voyagerais',bad:['voyageais','voyagerai','voyagerait'],why:'Si + imparfait → conditionnel: je voyagerais. Bez -s (voyagerai) to futur simple.'},
+{s:'Si j\'___ le temps, je viendrais avec toi.',v:'avoir',ok:'avais',bad:['aurais','aurai','avait'],why:'Po si NIGDY conditionnel: w części z si stoi imparfait, j\'avais.'},
+{s:'___-vous m\'aider, s\'il vous plaît ?',v:'pouvoir',ok:'Pourriez',bad:['Pouvriez','Pouriez','Pourrirez'],why:'Grzeczna prośba to conditionnel; pouvoir ma nieregularny rdzeń pourr-: pourriez-vous.'},
+{s:'Tu es fatigué : tu ___ dormir plus.',v:'devoir',ok:'devrais',bad:['devais','devirais','doivrais'],why:'Radę wyrażamy w conditionnel; devoir ma rdzeń devr-: tu devrais.'},
+{s:'Ce matin, elles ___ à six heures.',v:'se lever',ok:'se sont levées',bad:['se sont levés','se sont levé','s\'ont levées'],why:'Czasowniki zwrotne łączą się z être, więc participe uzgadniamy z podmiotem: elles se sont levées.'}]}];
+
+/* ===== wstęp ===== */
+const IN=[
+{lab:'Wstęp · mapa misji',t:'Trzy czasy, <span>trzy zadania</span>',h:`<div class="cols">
+<div class="blk"><h3 class="c1">Imparfait</h3><p class="pl">tło, stan, zwyczaj</p><p class="ex">Il faisait beau.</p></div>
+<div class="blk"><h3 class="c2">Passé composé</h3><p class="pl">wydarzenie na tym tle, czynność zakończona</p><p class="ex">Le téléphone a sonné.</p></div>
+<div class="blk"><h3 class="c3">Conditionnel présent</h3><p class="pl">grzeczna prośba, rada, życzenie, hipoteza</p><p class="ex">Je voudrais un café.</p></div></div>`},
+{lab:'Imparfait · budowa',t:'Rdzeń z <span>nous</span> + końcówki',h:`<div class="cols">
+<div class="blk"><p class="pl">Bierzemy 1. osobę l.mn. czasu teraźniejszego i odcinamy -ons:</p>
+<p class="ex">nous parl<s>ons</s> → parl-<br>nous finiss<s>ons</s> → finiss-<br>nous pren<s>ons</s> → pren-</p></div>
+<div class="blk"><p class="pl">Końcówki: -ais, -ais, -ait, -ions, -iez, -aient</p>
+<div class="cj"><span>je parl<em>ais</em></span><span>nous parl<em>ions</em></span><span>tu parl<em>ais</em></span><span>vous parl<em>iez</em></span><span>il parl<em>ait</em></span><span>ils parl<em>aient</em></span></div></div></div>
+<div class="cols"><div class="blk"><p class="pl">Jedyny wyjątek w rdzeniu:</p><p class="ex">être → j'<em>ét</em>ais</p></div>
+<div class="blk"><p class="pl">Czasowniki na -cer i -ger:</p><p class="ex">je commen<em>ç</em>ais, je mang<em>e</em>ais<br>ale nous commencions, nous mangions</p></div></div>`},
+{lab:'Imparfait · kiedy',t:'Opis, zwyczaj, <span>tło</span>',h:`<div class="cols">
+<div class="blk"><h3>Opis w przeszłości</h3><p class="pl">tło, pogoda, wiek, wygląd, uczucia</p><p class="ex">Il faisait beau. J'avais dix ans.</p></div>
+<div class="blk"><h3>Czynności powtarzane</h3><p class="pl">zwyczaje, z takimi wskaźnikami:</p><div class="chips"><span>tous les jours</span><span>d'habitude</span><span>souvent</span><span>chaque été</span><span>autrefois</span></div></div>
+<div class="blk"><h3>Czynność w toku, przerwana</h3><p class="ex"><em>Je lisais</em> quand le téléphone a sonné.</p></div>
+<div class="blk"><h3>Po si w warunku</h3><p class="ex">Si j'<em>avais</em> le temps...</p></div></div>`},
+{lab:'Passé composé · budowa',t:'Avoir albo être + <span>participe</span>',h:`<p class="formula"><span class="c2">avoir / être</span> (présent) + <span class="c1">participe passé</span></p>
+<div class="cols"><div class="blk"><p class="pl">Z être łączą się:</p><div class="chips"><span>aller</span><span>venir</span><span>arriver</span><span>partir</span><span>entrer</span><span>sortir</span><span>monter</span><span>descendre</span><span>naître</span><span>mourir</span><span>rester</span><span>tomber</span><span>retourner</span><span>devenir</span><span>revenir</span><span>+ zwrotne</span></div>
+<p class="pl">Z être participe uzgadniamy z podmiotem:</p><p class="ex">elle est parti<em>e</em>, ils sont arrivé<em>s</em>,<br>elles se sont levé<em>es</em></p></div>
+<div class="blk"><p class="pl">Nieregularne participe:</p><div class="gr"><div>faire → <em>fait</em></div><div>prendre → <em>pris</em></div><div>mettre → <em>mis</em></div><div>voir → <em>vu</em></div><div>avoir → <em>eu</em></div><div>être → <em>été</em></div><div>boire → <em>bu</em></div><div>pouvoir → <em>pu</em></div><div>vouloir → <em>voulu</em></div><div>venir → <em>venu</em></div><div>écrire → <em>écrit</em></div><div>ouvrir → <em>ouvert</em></div></div>
+<p class="pl">Przeczenie obejmuje posiłkowy:</p><p class="ex">je <em>n'</em>ai <em>pas</em> vu, elle <em>n'</em>est <em>pas</em> venue</p></div></div>`},
+{lab:'Passé composé · kiedy',t:'Coś się <span>wydarzyło</span>',h:`<div class="cols">
+<div class="blk"><h3>Jednorazowa, zakończona czynność</h3><div class="chips"><span>hier</span><span>ce matin</span><span>l'année dernière</span><span>une fois</span></div></div>
+<div class="blk"><h3>Nagłe wydarzenie</h3><div class="chips"><span>soudain</span><span>tout à coup</span></div></div>
+<div class="blk"><h3>Ciąg wydarzeń</h3><p class="ex">Je suis entré, j'ai ouvert la fenêtre et je suis sorti.</p></div>
+<div class="blk"><h3>Określony czas trwania</h3><p class="ex">J'ai travaillé <em>pendant trois heures</em>.</p></div></div>`},
+{lab:'Reguła na kolokwium',t:'Tło czy <span>wydarzenie?</span>',h:`<svg class="tl" viewBox="0 0 800 210" role="img" aria-label="Oś czasu: długie tło w imparfait i punktowe wydarzenie w passé composé">
+<line x1="30" y1="150" x2="770" y2="150" stroke="#444" stroke-width="2"/><path d="M770 150l-12-7v14z" fill="#444"/>
+<path d="M70 110 q20-14 40 0 t40 0 t40 0 t40 0 t40 0 t40 0 t40 0 t40 0 t40 0 t40 0 t40 0 t40 0 t40 0 t40 0 t40 0 t40 0" fill="none" stroke="#ffb829" stroke-width="5" stroke-linecap="round"/>
+<line x1="430" y1="40" x2="430" y2="150" stroke="#8052ff" stroke-width="3"/><circle cx="430" cy="110" r="14" fill="#8052ff"/>
+<text x="70" y="88" fill="#ffb829">il pleuvait (tło: imparfait)</text>
+<text x="430" y="28" text-anchor="middle" style="fill:#a58bff">je suis arrivé (wydarzenie: passé composé)</text>
+<text x="30" y="190" style="fill:#9a9a9a;font-size:18px">przeszłość</text><text x="770" y="190" text-anchor="end" style="fill:#9a9a9a;font-size:18px">teraz</text></svg>
+<p class="ex" style="text-align:center">Quand <span class="c2">je suis arrivé</span>, <span class="c1">il pleuvait</span>.</p>
+<p class="pl" style="justify-self:center;text-align:center">Imparfait to tło, stan albo zwyczaj. Passé composé to wydarzenie, które dzieje się na tym tle.</p>`},
+{lab:'Conditionnel présent · budowa',t:'Rdzeń futur + końcówki <span>imparfait</span>',h:`<div class="cols">
+<div class="blk"><p class="pl">Rdzeń to bezokolicznik; przy -re odpada e:</p><p class="ex">parler → je parler<em>ais</em><br>finir → tu finir<em>ais</em><br>prendr<s>e</s> → il prendr<em>ait</em></p>
+<p class="pl">Pułapka, różnica tylko w -s:</p><p class="ex">je parlerai (futur simple)<br>je parlerai<em>s</em> (conditionnel)</p></div>
+<div class="blk"><p class="pl">Nieregularne rdzenie:</p><div class="gr"><div>être → <em>ser-</em></div><div>avoir → <em>aur-</em></div><div>aller → <em>ir-</em></div><div>faire → <em>fer-</em></div><div>pouvoir → <em>pourr-</em></div><div>vouloir → <em>voudr-</em></div><div>devoir → <em>devr-</em></div><div>venir → <em>viendr-</em></div><div>savoir → <em>saur-</em></div><div>voir → <em>verr-</em></div></div>
+<p class="ex">nous <em>ser</em>ions, vous <em>aur</em>iez, ils <em>ir</em>aient</p></div></div>`},
+{lab:'Conditionnel présent · kiedy',t:'Prośba, rada, marzenie, <span>hipoteza</span>',h:`<div class="cols">
+<div class="blk"><h3>Grzeczna prośba</h3><p class="ex">Je <em>voudrais</em> un café.<br><em>Pourriez</em>-vous m'aider&#8239;?</p></div>
+<div class="blk"><h3>Rada</h3><p class="ex">Tu <em>devrais</em> dormir plus.</p><h3>Życzenie, marzenie</h3><p class="ex">J'<em>aimerais</em> vivre à Paris.</p></div></div>
+<p class="formula" style="text-align:center"><span class="c2">si</span> + <span class="c1">imparfait</span> → <span class="c3">conditionnel</span></p>
+<p class="ex" style="text-align:center">Si j'<span class="c1">avais</span> de l'argent, je <span class="c3">voyagerais</span>.</p>
+<p class="ex" style="text-align:center;color:var(--bad)">Nigdy conditionnel po si: <s>Si j'aurais</s></p>`}];
+
+function brief(i){
+ clear();S.bi=Math.max(0,Math.min(IN.length-1,i));const d=IN[S.bi],lastS=S.bi===IN.length-1;
+ app.innerHTML=`<section class="brief"><div class="btop"><span class="lab">${d.lab} · ${S.bi+1}/${IN.length}</span><button class="ghost" id="sk">Pomiń wstęp</button></div>
+ <div class="slide fade"><h2>${d.t}</h2>${d.h}</div>
+ <div class="bnav"><button class="ghost" id="pv" ${S.bi?'':'style="visibility:hidden"'}>Wstecz</button><div class="dots">${IN.map((_,k)=>`<i class="${k===S.bi?'on':''}"></i>`).join('')}</div>
+ <button class="cta" id="nb">${lastS?'Rozpocznij misję':'Dalej'}</button></div></section>`;
+ document.getElementById('sk').onclick=go;
+ document.getElementById('pv').onclick=()=>brief(S.bi-1);
+ const nb=document.getElementById('nb');nb.onclick=()=>lastS?go():brief(S.bi+1);nb.focus();
+ scrollTo(0,0);
+}
+function go(){S.score=0;S.streak=0;S.res=[];S.last=-1;S.lv=0;level()}
+
+/* ===== gra ===== */
+const T=20,KEY='vdt-rekord',app=document.getElementById('app');
+const S={timed:true,lv:0,qi:0,score:0,lvStart:0,streak:0,last:-1,res:[],cur:[],done:false,pos:0,opts:[],t0:0,raf:0,tm:[]};
+const rec=()=>{try{return +localStorage.getItem(KEY)||0}catch(e){return 0}};
+const setRec=v=>{try{localStorage.setItem(KEY,v)}catch(e){}};
+const clear=()=>{cancelAnimationFrame(S.raf);S.tm.forEach(clearTimeout);S.tm=[]};
+const star=on=>`<svg class="${on?'on':''}" viewBox="0 0 24 24"><path d="M12 2l3 6.6 7.2.8-5.4 4.9 1.5 7.1L12 17.8 5.7 21.4l1.5-7.1L1.8 9.4 9 8.6z" fill="${on?'#ffb829':'none'}" stroke="${on?'#ffb829':'#444'}" stroke-width="1.2" stroke-linejoin="round"/></svg>`;
+const mark=i=>`<svg class="k" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3 L21.5 19.5 H2.5Z" stroke="${['#8052ff','#ffb829','#1fb89a','#ff4fb8'][i]}" stroke-linejoin="round"/></svg>`;
+const fill=(s,w,cls)=>s.replace('___',`<span class="blank ${cls||''}">${w||'&nbsp;'}</span>`);
+
+function start(){
+ clear();const r=rec();
+ app.innerHTML=`<section class="start fade"><div class="col"><span class="lab">Francuski · ćwiczenie czasów</span>
+ <h1>Voyage dans <span>le temps</span></h1>
+ <p>Wybierz poprawną formę: imparfait, passé composé albo conditionnel présent.</p>
+ <ul class="levels">${LV.map((l,i)=>`<li><b>0${i+1}</b>${l.name}</li>`).join('')}</ul>
+ <div class="row" style="justify-content:start"><button class="cta" id="br">Zacznij od wstępu</button><button class="ghost" id="go">Od razu do gry</button></div>
+ <button class="toggle" id="tg" aria-pressed="${!S.timed}"><span class="sw"></span>Bez czasu (do omawiania z grupą)</button>
+ ${r?`<div class="rec">Rekord na tym urządzeniu: <b>${r}</b> pkt</div>`:''}</div><div id="hero"></div></section>`;
+ document.getElementById('tg').onclick=e=>{S.timed=!S.timed;e.currentTarget.setAttribute('aria-pressed',!S.timed)};
+ document.getElementById('go').onclick=go;
+ document.getElementById('br').onclick=()=>brief(0);
+ document.getElementById('br').focus();
+}
+function level(){
+ clear();S.qi=0;S.cur=[];S.lvStart=S.score;S.streak=0;let n=3;
+ const draw=()=>{app.innerHTML=`<section class="panel"><span class="lab">Poziom ${S.lv+1} z 3</span><h2>${LV[S.lv].name}</h2><div class="big count" key="${n}">${n||'Go'}</div></section>`};
+ draw();
+ const tick=()=>{n--;if(n<0){question();return}draw();S.tm.push(setTimeout(tick,750))};
+ S.tm.push(setTimeout(tick,850));
+}
+function track(){
+ let h='';for(let l=0;l<3;l++){if(l)h+='<li class="gap"></li>';for(let i=0;i<5;i++){let c='';const r=l<S.lv?S.res[l]:l===S.lv?S.cur:null;if(r&&r[i])c=r[i].ok?'ok':'no';else if(l===S.lv&&i===S.qi)c='now';h+=`<li class="${c}"></li>`}}
+ return `<ol class="track">${h}</ol>`;
+}
+function hud(){return `<div class="hud"><span class="lv">${LV[S.lv].name}</span><span class="stats lab"><span>Poziom<b>${S.lv+1}/3</b></span><span>Pytanie<b>${S.qi+1}/5</b></span><span>Punkty<b id="sc">${S.score}</b></span>${S.streak>=2?`<span class="ser">Seria ${S.streak}${S.streak>=2?' · następna ×2':''}</span>`:''}</span></div>`}
+function question(){
+ clear();const q=LV[S.lv].qs[S.qi];
+ let p;do{p=Math.floor(Math.random()*4)}while(p===S.last);S.last=p;S.pos=p;
+ const b=[...q.bad].sort(()=>Math.random()-.5);S.opts=[];let j=0;for(let i=0;i<4;i++)S.opts.push(i===p?q.ok:b[j++]);
+ S.done=false;
+ app.innerHTML=`${hud()}${track()}${S.timed?'<div class="timer" id="tb"><i id="ti"></i></div>':''}
+ <div class="q fade"><div class="lab">Wybierz poprawną formę</div><div class="s" id="qs">${fill(q.s)} ${q.v?`<span class="v">(${q.v})</span>`:''}</div></div>
+ <div class="ans">${S.opts.map((o,i)=>`<button class="fade" style="animation-delay:${.08*i+.15}s" data-i="${i}">${mark(i)}<span>${o}</span></button>`).join('')}</div>
+ <div id="fb"></div>`;
+ app.querySelectorAll('.ans button').forEach(x=>x.onclick=()=>answer(+x.dataset.i));
+ if(S.timed){S.t0=performance.now();const bar=document.getElementById('ti'),tb=document.getElementById('tb');
+  const loop=now=>{const left=Math.max(0,T-(now-S.t0)/1000);bar.style.width=left/T*100+'%';tb.classList.toggle('low',left<5);if(left<=0){answer(null);return}S.raf=requestAnimationFrame(loop)};S.raf=requestAnimationFrame(loop)}
+}
+function answer(i){
+ if(S.done)return;S.done=true;cancelAnimationFrame(S.raf);
+ const q=LV[S.lv].qs[S.qi],ok=i===S.pos;let pts=0,dbl=false;
+ if(ok){S.streak++;const left=S.timed?Math.max(0,T-(performance.now()-S.t0)/1000):0;pts=10+Math.round(10*left/T);if(S.streak>=3){pts*=2;dbl=true}S.score+=pts}else S.streak=0;
+ S.cur.push({q,ok});
+ const bs=app.querySelectorAll('.ans button');
+ bs.forEach((x,k)=>{x.style.animation='none';x.classList.add(k===S.pos?'good':k===i?'wrong':'dim')});
+ if(ok)burst(bs[S.pos],dbl?70:40);
+ document.getElementById('qs').innerHTML=`${fill(q.s,q.ok,'fill')} ${q.v?`<span class="v">(${q.v})</span>`:''}`;
+ document.getElementById('sc').textContent=S.score;
+ const head=ok?'Dobrze.':i===null?'Czas minął.':'Niestety.';
+ document.getElementById('fb').innerHTML=`<div class="fb fade ${ok?'':'no'}"><p><strong>${head}</strong> ${q.why}</p>${ok?`<span class="pts">+${pts}${dbl?' ×2 za serię':''}</span>`:''}<button class="cta" id="nx">Dalej</button></div>`;
+ document.getElementById('nx').onclick=next;document.getElementById('nx').focus();
+}
+function next(){S.qi++;if(S.qi<5)question();else levelEnd()}
+function levelEnd(){
+ clear();const c=S.cur.filter(r=>r.ok).length,pass=c>=3,last=S.lv===2;
+ if(pass){S.res[S.lv]=S.cur;if(last){final();return}}
+ app.innerHTML=`<section class="panel fade"><span class="lab">Poziom ${S.lv+1}: ${LV[S.lv].name}</span><div class="big">${c}/5</div>
+ <h2>${pass?'Poziom zaliczony':'Potrzeba co najmniej 3 dobrych'}</h2><p class="score">${S.score} pkt</p>
+ <div class="row">${pass?'<button class="cta" id="a">Następny poziom</button>':'<button class="cta" id="a">Spróbuj jeszcze raz</button><button class="ghost" id="b">Zakończ i zobacz wynik</button>'}</div></section>`;
+ const a=document.getElementById('a');a.onclick=()=>{if(pass)S.lv++;else S.score=S.lvStart;level()};
+ if(!pass)document.getElementById('b').onclick=()=>{S.res[S.lv]=S.cur;final()};
+ if(pass)burst(a,50);a.focus();
+}
+function final(){
+ clear();const all=S.res.flat(),c=all.filter(r=>r.ok).length,st=c>=13?3:c>=9?2:1,old=rec(),nr=S.score>old;
+ if(nr)setRec(S.score);
+ const wr=all.filter(r=>!r.ok);
+ app.innerHTML=`<section class="panel fade"><span class="lab">Koniec podróży</span><div class="stars" id="st">${[0,1,2].map(k=>star(k<st)).join('')}</div>
+ <p class="score">${c}/15 dobrych · ${S.score} pkt</p><p>${nr?'Nowy rekord na tym urządzeniu.':`Rekord na tym urządzeniu: ${Math.max(old,S.score)} pkt`}</p>
+ ${wr.length?`<span class="lab">Do powtórki</span><ul class="review">${wr.map(r=>`<li>${r.q.s.replace('___','<b>'+r.q.ok+'</b>')}<small>${r.q.why}</small></li>`).join('')}</ul>`:'<p>Bez błędów, nic do powtórki.</p>'}
+ <div class="row"><button class="cta" id="a">Zagraj jeszcze raz</button><button class="ghost" id="w">Wróć do wstępu</button></div></section>`;
+ document.getElementById('a').onclick=start;
+ document.getElementById('w').onclick=()=>brief(0);
+ S.tm.push(setTimeout(()=>burst(document.getElementById('st'),st*40),500));
+}
+document.addEventListener('keydown',e=>{
+ const k=e.key.toUpperCase(),m={'1':0,'2':1,'3':2,'4':3,A:0,B:1,C:2,D:3};
+ if(app.querySelector('.ans')&&!S.done&&k in m){answer(m[k]);e.preventDefault()}
+ if(app.querySelector('.brief')){if(e.key==='ArrowRight'){S.bi<IN.length-1?brief(S.bi+1):go()}if(e.key==='ArrowLeft'&&S.bi)brief(S.bi-1)}
+});
+start();
+}
+</script>
+</body>
+</html>
